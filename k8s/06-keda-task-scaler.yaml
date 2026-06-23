@@ -1,0 +1,32 @@
+# Requires KEDA installed on the cluster:
+#   helm repo add kedacore https://kedacore.github.io/charts
+#   helm install keda kedacore/keda --namespace keda --create-namespace
+#
+# Watches the BullMQ "wait" list for the scheduled-tasks queue in Redis.
+# listLength: "5" means KEDA targets ~5 waiting jobs per pod:
+#   5 jobs waiting   -> stays at 1 pod
+#   15 jobs waiting  -> ~3 pods
+#   50 jobs waiting  -> ~10 pods (capped at maxReplicaCount)
+#
+# Run `kubectl get pods -n concurrency-demo -l app=task-worker --watch`
+# in a second terminal, then fire the /demo/burst endpoint with a high
+# count (e.g. 50) from Postman — you'll see new task-worker pods
+# appear within ~5-30 seconds as KEDA reacts to the growing queue.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: task-worker-scaler
+  namespace: concurrency-demo
+spec:
+  scaleTargetRef:
+    name: task-worker
+  minReplicaCount: 1
+  maxReplicaCount: 10
+  pollingInterval: 5
+  cooldownPeriod: 30
+  triggers:
+    - type: redis
+      metadata:
+        address: redis.concurrency-demo.svc.cluster.local:6379
+        listName: "bull:scheduled-tasks:wait"
+        listLength: "5"

@@ -1,0 +1,40 @@
+# API only — does not run the worker, so KEDA can scale the worker
+# (05-task-worker-deployment.yaml) independently of API traffic.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-api
+  namespace: concurrency-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: demo-api
+  template:
+    metadata:
+      labels:
+        app: demo-api
+    spec:
+      containers:
+        - name: demo-api
+          image: concurrency-demo:latest
+          imagePullPolicy: IfNotPresent
+          command: ["npx", "ts-node", "src/app.ts"]
+          ports:
+            - containerPort: 4000
+          envFrom:
+            - secretRef:
+                name: demo-env-secrets
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: demo-api
+  namespace: concurrency-demo
+spec:
+  selector:
+    app: demo-api
+  ports:
+    - port: 4000
+      targetPort: 4000
+  type: ClusterIP

@@ -1,0 +1,250 @@
+{
+  "info": {
+    "name": "Scheduled Tasks Demo — v4",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" }
+  ],
+  "item": [
+    {
+      "name": "SETUP ──────────────────────────",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:5000/health"
+          }
+        },
+        {
+          "name": "RESET (run before every demo)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/scheduled-tasks/demo/reset"
+          }
+        }
+      ]
+    },
+    {
+      "name": "── DEMO 1: Single Scheduled Job ────",
+      "item": [
+        {
+          "name": "Schedule PAYROLL — 2 min from now",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"taskType\": \"payroll\",\n  \"payload\": {\n    \"employees\": \"emp-001, emp-002, emp-003\",\n    \"month\": \"June 2026\"\n  },\n  \"scheduleDate\": \"2026-06-23\",\n  \"scheduleTime\": \"10:00\",\n  \"timezone\": \"Asia/Colombo\"\n}"
+            },
+            "url": "{{baseUrl}}/scheduled-tasks"
+          },
+          "description": "Change scheduleDate and scheduleTime to 2 minutes from your current clock before sending.\n\nAfter sending:\n- Response shows status: delayed\n- Terminal shows: delay: ~120000ms\n- Keep hitting 'Watch — list all tasks' until the time arrives\n- Terminal fires automatically: STARTED then FINISHED"
+        },
+        {
+          "name": "Watch — list all tasks",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/scheduled-tasks"
+          },
+          "description": "Hit Send repeatedly. Watch delayed → active → completed"
+        },
+        {
+          "name": "Watch — single job countdown (paste jobId)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/scheduled-tasks/:jobId/status",
+              "variable": [{ "key": "jobId", "value": "PASTE_JOB_ID_HERE" }]
+            }
+          },
+          "description": "Copy jobId from the schedule response. Paste it here. Hit Send repeatedly — shows remainingSeconds counting down and firesAt local time."
+        }
+      ]
+    },
+    {
+      "name": "── DEMO 2: Two Concurrent Jobs ─────",
+      "item": [
+        {
+          "name": "RESET before demo 2",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/scheduled-tasks/demo/reset"
+          }
+        },
+        {
+          "name": "Concurrent 1 — PAYROLL now",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"taskType\": \"payroll\",\n  \"payload\": {\n    \"employees\": \"emp-001, emp-002\",\n    \"month\": \"June 2026\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/scheduled-tasks"
+          },
+          "description": "No scheduleDate/scheduleTime = runs immediately.\nSend this, then send Concurrent 2 within 2 seconds.\nBoth will show STARTED together in terminal."
+        },
+        {
+          "name": "Concurrent 2 — ATTENDANCE now",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"taskType\": \"attendance\",\n  \"payload\": {\n    \"date\": \"2026-06-22\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/scheduled-tasks"
+          },
+          "description": "Send this immediately after Concurrent 1.\nTerminal will show:\n  STARTED [payroll]\n  STARTED [attendance]\nBoth running at the same time = concurrency proof."
+        },
+        {
+          "name": "Watch — list all tasks",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/scheduled-tasks"
+          },
+          "description": "Send after both jobs are queued. Shows: active: 2\nHit Send repeatedly until both complete."
+        }
+      ]
+    },
+    {
+      "name": "── DEMO 3: Burst — 3 Payroll 1 Attendance",
+      "item": [
+        {
+          "name": "RESET before demo 3",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/scheduled-tasks/demo/reset"
+          }
+        },
+        {
+          "name": "Burst Job 1 — PAYROLL",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"taskType\": \"payroll\",\n  \"payload\": {\n    \"employees\": \"emp-001, emp-002\",\n    \"month\": \"June 2026\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/scheduled-tasks"
+          }
+        },
+        {
+          "name": "Burst Job 2 — PAYROLL",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"taskType\": \"payroll\",\n  \"payload\": {\n    \"employees\": \"emp-003, emp-004\",\n    \"month\": \"June 2026\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/scheduled-tasks"
+          }
+        },
+        {
+          "name": "Burst Job 3 — PAYROLL",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"taskType\": \"payroll\",\n  \"payload\": {\n    \"employees\": \"emp-005, emp-006\",\n    \"month\": \"June 2026\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/scheduled-tasks"
+          }
+        },
+        {
+          "name": "Burst Job 4 — ATTENDANCE",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"taskType\": \"attendance\",\n  \"payload\": {\n    \"date\": \"2026-06-22\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/scheduled-tasks"
+          },
+          "description": "Send all 4 burst jobs one after another as fast as possible.\nAll 4 drop into Redis immediately.\nTerminal shows all 4 STARTED lines together.\nList tasks shows active: 4"
+        },
+        {
+          "name": "Watch — list all tasks",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/scheduled-tasks"
+          },
+          "description": "Hit Send after all 4 are queued.\nExpected: active: 4, queued: 0\nHit Send repeatedly until all complete."
+        }
+      ]
+    },
+    {
+      "name": "── DEMO 4: Burst — 1 Payroll 3 Attendance",
+      "item": [
+        {
+          "name": "RESET before demo 4",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/scheduled-tasks/demo/reset"
+          }
+        },
+        {
+          "name": "Burst Job 1 — PAYROLL",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"taskType\": \"payroll\",\n  \"payload\": {\n    \"employees\": \"emp-010, emp-011, emp-012\",\n    \"month\": \"July 2026\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/scheduled-tasks"
+          }
+        },
+        {
+          "name": "Burst Job 2 — ATTENDANCE",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"taskType\": \"attendance\",\n  \"payload\": {\n    \"date\": \"2026-06-20\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/scheduled-tasks"
+          }
+        },
+        {
+          "name": "Burst Job 3 — ATTENDANCE",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"taskType\": \"attendance\",\n  \"payload\": {\n    \"date\": \"2026-06-21\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/scheduled-tasks"
+          }
+        },
+        {
+          "name": "Burst Job 4 — ATTENDANCE",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"taskType\": \"attendance\",\n  \"payload\": {\n    \"date\": \"2026-06-22\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/scheduled-tasks"
+          },
+          "description": "Send all 4 as fast as possible.\nThis time: 1 payroll + 3 attendance all running concurrently.\nTerminal shows all 4 STARTED together.\nProves different task types run in parallel on the same worker."
+        },
+        {
+          "name": "Watch — list all tasks",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/scheduled-tasks"
+          }
+        }
+      ]
+    }
+  ]
+}
